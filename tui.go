@@ -9,20 +9,12 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (
 	viewVideos = iota
 	viewBrowse
 	viewRemove
-)
-
-var (
-	bold   = lipgloss.NewStyle().Bold(true)
-	dim    = lipgloss.NewStyle().Faint(true)
-	active = lipgloss.NewStyle().Bold(true).Reverse(true).Padding(0, 1)
-	idle   = lipgloss.NewStyle().Padding(0, 1)
 )
 
 // entry is a line in the folder browser; take means "add this folder".
@@ -38,6 +30,7 @@ type model struct {
 	slot    int
 	cursor  int
 	height  int
+	width   int
 	cwd     string
 	entries []entry
 	status  string
@@ -51,7 +44,7 @@ func syncCmd() tea.Msg { return syncedMsg{syncNow(today())} }
 
 func newModel() model {
 	c, err := load()
-	m := model{cfg: c, videos: scan(c.Folders), height: 24}
+	m := model{cfg: c, videos: scan(c.Folders), height: 24, width: 80}
 	if err != nil {
 		m.status = "config.json ist defekt: " + err.Error()
 	}
@@ -63,7 +56,7 @@ func (m model) Init() tea.Cmd { return syncCmd }
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.height = msg.Height
+		m.height, m.width = msg.Height, msg.Width
 	case syncedMsg:
 		m.status = ""
 		if msg.err != nil {
@@ -181,7 +174,7 @@ func (m model) open(path string) model {
 	var files []entry
 	for _, d := range list {
 		if !d.IsDir() && !strings.HasPrefix(d.Name(), ".") && slices.Contains(exts, strings.ToLower(filepath.Ext(d.Name()))) {
-			files = append(files, entry{label: dim.Render(d.Name())})
+			files = append(files, entry{label: d.Name()})
 		}
 	}
 	home, _ := os.UserHomeDir()
@@ -223,72 +216,4 @@ func (m model) store() (tea.Model, tea.Cmd) {
 	}
 	m.status = "übernehme …"
 	return m, syncCmd
-}
-
-func (m model) describe(slot string) string {
-	switch slot {
-	case "":
-		return "aus"
-	case random:
-		p := pick(slot, m.videos, today())
-		if p == "" {
-			return "Zufall pro Tag"
-		}
-		return "Zufall pro Tag, heute " + filepath.Base(p)
-	}
-	return filepath.Base(slot)
-}
-
-func (m model) View() string {
-	var b strings.Builder
-	for i, name := range []string{"Hintergrund", "Schoner"} {
-		style := idle
-		if i == m.slot {
-			style = active
-		}
-		fmt.Fprintf(&b, "%s %s\n", style.Render(fmt.Sprintf("%-11s", name)), m.describe(*m.cfg.slot(i)))
-	}
-	b.WriteByte('\n')
-
-	var lines []string
-	var help string
-	switch m.view {
-	case viewBrowse:
-		b.WriteString(bold.Render(m.cwd) + "\n")
-		for _, e := range m.entries {
-			lines = append(lines, e.label)
-		}
-		help = "enter öffnen/nehmen · leertaste markierten Ordner nehmen · ← hoch · esc zurück"
-	case viewRemove:
-		b.WriteString(bold.Render("Ordner aus der Liste nehmen (Dateien bleiben)") + "\n")
-		lines = m.cfg.Folders
-		help = "enter entfernen · esc zurück"
-	default:
-		for _, v := range m.videos {
-			mark := "  "
-			if v == pick(*m.cfg.slot(m.slot), m.videos, today()) {
-				mark = "● "
-			}
-			lines = append(lines, mark+filepath.Base(v)+dim.Render("  "+filepath.Base(filepath.Dir(v))))
-		}
-		if len(lines) == 0 {
-			b.WriteString(dim.Render("Noch keine Videos. Mit a einen Ordner hinzufügen.") + "\n")
-		}
-		help = "enter wählen · tab Platz · r Zufall · o aus · a Ordner dazu · x Ordner weg · q Ende"
-	}
-
-	room := max(m.height-7, 3)
-	from := max(0, m.cursor-room+1)
-	for i := from; i < len(lines) && i < from+room; i++ {
-		cur := "  "
-		if i == m.cursor {
-			cur = "› "
-		}
-		b.WriteString(cur + lines[i] + "\n")
-	}
-	if m.status != "" {
-		b.WriteString("\n" + m.status)
-	}
-	b.WriteString("\n" + dim.Render(help) + "\n")
-	return b.String()
 }
