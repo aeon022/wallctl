@@ -11,7 +11,14 @@ final class Still {
     func show(_ video: URL, key: String) {
         // macOS caches wallpapers by path, so every video needs its own file name
         let hash = key.utf8.reduce(UInt64(14695981039346656037)) { ($0 ^ UInt64($1)) &* 1099511628211 }
-        let target = dir.appendingPathComponent("still-\(String(hash, radix: 16)).png")
+        let folder = dir.appendingPathComponent("still-\(String(hash, radix: 16))")
+        // Settings shows the file name; the key ends in "<source>|<size>|<time>"
+        let source = key.dropFirst(video.path.count).prefix { $0 != "|" }
+        let name = URL(fileURLWithPath: String(source)).deletingPathExtension().lastPathComponent
+            .replacingOccurrences(of: #"\.\d+x\d+$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "-", with: " ")
+        let target = folder.appendingPathComponent("wallctl – \(name).png")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: video))
         generator.appliesPreferredTrackTransform = true
         generator.generateCGImageAsynchronously(for: CMTime(seconds: 1, preferredTimescale: 600)) { frame, _, error in
@@ -26,7 +33,7 @@ final class Still {
                 self.rememberPrevious()
                 self.image = target
                 self.apply()
-                self.removeStills(except: target)
+                self.removeStills(except: folder)
             }
         }
     }
