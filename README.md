@@ -48,7 +48,7 @@ System Settings → Wallpaper → Screen Saver → Wallctl.
 
 ## Support
 
-wallctl is free. If you like it, a donation is welcome.
+wallctl is free and MIT-licensed. If you like it: [support wallctl](https://buy.polar.sh/polar_cl_QAkyOCBT8fWjH9Q1NM7lmt99YlUF5TCOY7wnV3ijCHn) (pay what you want).
 
 MIT License. Part of the same terminal toolbox family as
 [missionctl](https://github.com/aeon022/missionctl).
