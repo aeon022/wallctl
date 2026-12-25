@@ -124,3 +124,17 @@ func TestSyncRemovesAbandonedCopies(t *testing.T) {
 		t.Fatal("removed a copy that may still be running")
 	}
 }
+
+func TestCopiesArePrivate(t *testing.T) {
+	d := filepath.Join(t.TempDir(), "wallctl")
+	t.Setenv("WALLCTL_DIR", d)
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncNow("2026-01-01"); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(d); err != nil || info.Mode().Perm() != 0o700 {
+		t.Fatal(info.Mode().Perm(), err)
+	}
+}

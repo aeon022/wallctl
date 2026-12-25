@@ -15,7 +15,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "sync":
 		err = syncNow(today())
 	default:
-		err = fmt.Errorf("Aufruf: wallctl [sync]")
+		err = fmt.Errorf("usage: wallctl [sync]")
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "wallctl:", err)

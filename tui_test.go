@@ -78,7 +78,7 @@ func TestOpenedFolderCanBeTaken(t *testing.T) {
 
 	// home: "..", Wallpapers
 	m := press(t, newModel(), "a", "j", "enter")
-	if v := m.View(); !strings.Contains(v, "diesen Ordner nehmen (2 Videos)") || !strings.Contains(v, "a.mp4") {
+	if v := m.View(); !strings.Contains(v, "take this folder (2 videos)") || !strings.Contains(v, "a.mp4") {
 		t.Fatal(v)
 	}
 	m = press(t, m, "j", "space") // on "..": must not add the parent

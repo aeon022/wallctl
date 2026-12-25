@@ -54,7 +54,7 @@ func load() (c Config, err error) {
 }
 
 func save(c Config) error {
-	if err := os.MkdirAll(dir(), 0o755); err != nil {
+	if err := os.MkdirAll(dir(), 0o700); err != nil {
 		return err
 	}
 	b, _ := json.MarshalIndent(c, "", "  ")
@@ -111,7 +111,11 @@ func syncNow(day string) error {
 		return err
 	}
 	cur := filepath.Join(dir(), "current")
-	if err := os.MkdirAll(cur, 0o755); err != nil {
+	if err := os.MkdirAll(cur, 0o700); err != nil {
+		return err
+	}
+	// the copies may be private videos
+	if err := os.Chmod(dir(), 0o700); err != nil {
 		return err
 	}
 	// left behind when wallctl quit in the middle of a copy

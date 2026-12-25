@@ -45,8 +45,19 @@ func pretty(path string) (name, res string) {
 	return string(unicode.ToUpper(r)) + name[size:], res
 }
 
-// fit cuts or pads plain text to exactly n cells.
+// clean drops control characters: a file name must not be able to steer the terminal.
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// fit cleans plain text and cuts or pads it to exactly n cells.
 func fit(s string, n int) string {
+	s = clean(s)
 	if lipgloss.Width(s) > n {
 		r := []rune(s)
 		for len(r) > 0 && lipgloss.Width(string(r))+1 > n {
@@ -59,18 +70,18 @@ func fit(s string, n int) string {
 
 // slotCard shows what one slot is set to; the active one has the accent border.
 func (m model) slotCard(i, width int) string {
-	head := []string{"▣ Hintergrund", "☾ Schoner"}[i]
-	what, how := "aus", ""
+	head := []string{"▣ Wallpaper", "☾ Screen saver"}[i]
+	what, how := "off", ""
 	switch v := *m.cfg.slot(i); v {
 	case "":
 	case random:
-		what, how = "–", "Zufall pro Tag"
+		what, how = "–", "random every day"
 		if p := pick(v, m.videos, today()); p != "" {
 			what, _ = pretty(p)
 		}
 	default:
 		what, _ = pretty(v)
-		how = "fest"
+		how = "pinned"
 	}
 	style, headStyle := card, soft
 	if i == m.slot {
@@ -105,12 +116,12 @@ func (m model) View() string {
 	for _, f := range m.cfg.Folders {
 		folders = append(folders, fmt.Sprintf("%s (%d)", filepath.Base(f), len(scan([]string{f}))))
 	}
-	list := "noch keiner"
+	list := "none yet"
 	if len(folders) > 0 {
 		list = strings.Join(folders, ", ")
 	}
 
-	head := title.Render("wallctl") + soft.Render(fit("  Videos für Schreibtisch und Schoner", inner-7))
+	head := title.Render("wallctl") + soft.Render(fit("  video wallpapers and screen saver", inner-7))
 	left := inner / 2
 	cards := lipgloss.JoinHorizontal(lipgloss.Top, m.slotCard(0, left), m.slotCard(1, inner-left))
 
@@ -123,15 +134,15 @@ func (m model) View() string {
 		for _, e := range m.entries {
 			rows = append(rows, e.label)
 		}
-		help = []string{"enter", "öffnen/nehmen", "leertaste", "Ordner nehmen", "←", "hoch", "esc", "zurück"}
+		help = []string{"enter", "open/take", "space", "take folder", "←", "up", "esc", "back"}
 	case viewRemove:
-		section = "Welchen Ordner aus der Liste nehmen? Dateien bleiben."
+		section = "Remove which folder from the list? Files stay."
 		rows = m.cfg.Folders
-		help = []string{"enter", "entfernen", "esc", "zurück"}
+		help = []string{"enter", "remove", "esc", "back"}
 	default:
-		section = "Ordner: " + list
-		help = []string{"enter", "wählen", "tab", "Platz", "r", "Zufall", "o", "aus",
-			"a", "Ordner dazu", "x", "Ordner weg", "q", "Ende"}
+		section = "Folders: " + list
+		help = []string{"enter", "choose", "tab", "switch", "r", "random", "o", "off",
+			"a", "add folder", "x", "remove folder", "q", "quit"}
 		for _, v := range m.videos {
 			name, res := pretty(v)
 			dot := "  "
@@ -165,14 +176,14 @@ func (m model) View() string {
 		}
 	}
 	if len(rows) == 0 {
-		body = append(body, soft.Render(fit("  Noch keine Videos. Mit a einen Ordner hinzufügen.", inner)))
+		body = append(body, soft.Render(fit("  No videos yet. Press a to add a folder.", inner)))
 	}
 	for len(body) < room {
 		body = append(body, "")
 	}
 	counter := ""
 	if len(rows) > room {
-		counter = fmt.Sprintf("%d von %d", m.cursor+1, len(rows))
+		counter = fmt.Sprintf("%d of %d", m.cursor+1, len(rows))
 	}
 
 	out := strings.Join([]string{

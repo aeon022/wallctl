@@ -24,8 +24,9 @@ install: build
 
 uninstall:
 	-launchctl bootout gui/$(UID)/at.abteilung83.wallctl
+	-"$(BIN)/wallctl-player" --restore
 	rm -rf "$(SAVER)"
 	rm -f "$(AGENT)" "$(BIN)/wallctl" "$(BIN)/wallctl-player"
-	@echo "Einstellungen und Kopien bleiben in ~/.config/wallctl"
+	@echo "Settings and video copies stay in ~/.config/wallctl"
 
 .PHONY: build test install uninstall

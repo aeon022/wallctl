@@ -1,23 +1,54 @@
 # wallctl
 
-Videos aus Ordnern als Hintergrundbild und Bildschirmschoner (macOS, Terminal).
+Video wallpapers and a video screen saver for macOS, set up from the terminal.
 
-    make install      # Programm, Player (startet beim Login) und Schoner
-    wallctl           # auswählen
-    make uninstall
+![wallctl in the terminal](docs/tui.png)
 
-Den Schoner einmal wählen: Systemeinstellungen → Hintergrundbild → Bildschirmschoner → Wallctl.
+- Add folders (local, iCloud Drive, Dropbox …) and every video in them is ready to pick
+- One video for the desktop, one for the screen saver, or a random one every day
+- No app window, no menu bar icon, no account, no network access
+- Pauses when the desktop is covered or the display sleeps
+- Sets a still frame as the macOS wallpaper, so lock screen and Settings match
 
-| Taste | |
+## Install
+
+You need Go and the Xcode command line tools (`xcode-select --install`).
+wallctl is built on your Mac, so there is nothing to notarise or trust from a download.
+Tested on macOS 27 (Apple silicon).
+
+    git clone https://github.com/aeon022/wallctl.git
+    cd wallctl
+    make install
+
+`make install` puts `wallctl` into `~/.local/bin` (make sure that is on your `PATH`), starts a
+small background player at login and installs the screen saver. Pick the saver once in
+System Settings → Wallpaper → Screen Saver → Wallctl.
+
+    wallctl            # open the picker, quit any time with q
+    make uninstall     # removes everything and brings back your old wallpaper
+
+## Keys
+
+| Key | |
 |---|---|
-| `a` | Ordner hinzufügen (Enter öffnet, Leertaste nimmt den Ordner) |
-| `x` | Ordner aus der Liste nehmen |
-| `Tab` | zwischen Hintergrund und Schoner wechseln |
-| `Enter` | Video setzen |
-| `r` / `o` | Zufall pro Tag / aus |
+| `a` | add a folder (Enter opens it or takes it, Space takes the highlighted one) |
+| `x` | remove a folder from the list (files stay) |
+| `Tab` | switch between wallpaper and screen saver |
+| `Enter` | use this video |
+| `r` / `o` | random every day / off |
 
-Formate: mp4, mov, m4v. Das gewählte Video liegt als Kopie in `~/.config/wallctl/current`,
-läuft also auch, wenn iCloud oder Dropbox offline sind. Beim ersten Zugriff auf Cloud-Ordner
-fragt macOS nach Erlaubnis.
+## Good to know
 
-Der Player setzt außerdem ein Standbild des Videos als macOS-Hintergrund; `o` bringt das vorherige Bild zurück.
+- Formats: mp4, mov, m4v. No sound, the same video on every display.
+- The selected videos are copied to `~/.config/wallctl/current` (an APFS clone for local files,
+  so no extra space), which keeps them playing when a cloud drive is offline.
+- macOS asks for permission the first time wallctl reads a cloud folder. After rebuilding it
+  may ask again.
+- Your videos are only read, never changed.
+
+## Support
+
+wallctl is free. If you like it, a donation is welcome.
+
+MIT License. Part of the same terminal toolbox family as
+[missionctl](https://github.com/aeon022/missionctl).

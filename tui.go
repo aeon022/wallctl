@@ -46,7 +46,7 @@ func newModel() model {
 	c, err := load()
 	m := model{cfg: c, videos: scan(c.Folders), height: 24, width: 80}
 	if err != nil {
-		m.status = "config.json ist defekt: " + err.Error()
+		m.status = "config.json is broken: " + err.Error()
 	}
 	return m
 }
@@ -179,9 +179,9 @@ func (m model) open(path string) model {
 	}
 	home, _ := os.UserHomeDir()
 	if path != home {
-		label := fmt.Sprintf("✓ diesen Ordner nehmen (%d Videos)", len(files))
+		label := fmt.Sprintf("✓ take this folder (%d videos)", len(files))
 		if len(files) == 0 {
-			label = "✓ diesen Ordner nehmen (Videos nur in Unterordnern)"
+			label = "✓ take this folder (videos in subfolders only)"
 		}
 		m.entries = append(m.entries, entry{label: label, path: path, take: true})
 	}
@@ -214,6 +214,6 @@ func (m model) store() (tea.Model, tea.Cmd) {
 		m.status = err.Error()
 		return m, nil
 	}
-	m.status = "übernehme …"
+	m.status = "applying …"
 	return m, syncCmd
 }

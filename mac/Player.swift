@@ -92,6 +92,10 @@ final class Wallpaper: NSObject, NSApplicationDelegate {
 enum Main {
     static func main() {
         let app = NSApplication.shared
+        if CommandLine.arguments.contains("--restore") { // used by `make uninstall`
+            Still().restore()
+            return
+        }
         let delegate = Wallpaper()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)

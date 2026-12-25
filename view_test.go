@@ -43,3 +43,23 @@ func TestViewFits(t *testing.T) {
 		}
 	}
 }
+
+func TestNamesCannotControlTheTerminal(t *testing.T) {
+	t.Setenv("WALLCTL_DIR", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	src := filepath.Join(home, "v\x1b]0;x\x07dir")
+	bad := write(t, filepath.Join(src, "a\x1b[2Jb\u009b31m.mp4"), "a")
+	if err := save(Config{Folders: []string{src}, Wallpaper: bad}); err != nil {
+		t.Fatal(err)
+	}
+	m := newModel()
+	views := []string{m.View(), press(t, m, "x").View(), press(t, m, "a").View(), press(t, m, "a", "j", "enter").View()}
+	for i, v := range views {
+		for _, evil := range []string{"\x1b[2J", "\x1b]0;", "\x07", "\u009b"} {
+			if strings.Contains(v, evil) {
+				t.Errorf("view %d passes through %q", i, evil)
+			}
+		}
+	}
+}
