@@ -13,19 +13,24 @@ alle Videos darin stehen zur Wahl, als Hintergrundbild und/oder Bildschirmschone
 - Die Kopfzeile zeigt, was in beiden Plätzen gerade läuft.
 
 ## Aufbau
-1. `wallctl` (Go, Bubble Tea): TUI, liest Ordner, schreibt `~/.config/wallctl/config.json`.
-2. Player (Swift, LaunchAgent): Videofenster hinter den Desktop-Icons, auf allen Bildschirmen
-   dasselbe Video, stumm, Endlosschleife. Pause, wenn der Desktop verdeckt ist oder der
-   Bildschirm schläft. Übernimmt Änderungen ohne Neustart.
-3. `Wallctl.saver` (Swift): liest dieselbe Datei und spielt das Schoner-Video.
-- "Zufall pro Tag" ergibt sich aus Datum und Videoliste: Player und Schoner kommen ohne
-  Absprache auf dasselbe Ergebnis, es wird nichts gespeichert. Wechsel um Mitternacht.
-- `wallctl install` / `uninstall` richtet LaunchAgent und Schoner ein bzw. entfernt sie.
+1. `wallctl` (Go, Bubble Tea): TUI, schreibt `~/.config/wallctl/config.json`.
+2. `wallctl sync`: entscheidet als einzige Stelle, welches Video je Platz dran ist, und legt eine
+   lokale Kopie nach `~/.config/wallctl/current/{wallpaper,saver}.<endung>` (APFS-Klon, wenn möglich).
+3. Player (Swift, LaunchAgent): spielt `current/wallpaper.*` hinter den Desktop-Icons auf allen
+   Bildschirmen, stumm, in Schleife; pausiert, wenn verdeckt oder Bildschirm schläft; ruft
+   jede Minute `wallctl sync` auf (Tageswechsel).
+4. `Wallctl.saver` (Swift): spielt `current/saver.*`.
+- Ordner dürfen lokal, in iCloud Drive oder Dropbox liegen; der Verzeichnis-Browser bietet
+  iCloud und Cloud-Ordner oben an. Durch die Kopie läuft alles auch offline.
+- "Zufall pro Tag" ergibt sich aus Datum und Videoliste; stehen beide Plätze auf Zufall,
+  zeigen sie dasselbe Video.
+- `make install` / `make uninstall` richtet Programm, LaunchAgent und Schoner ein bzw. entfernt sie.
   Den Schoner wählt man einmal selbst in den Systemeinstellungen.
 
 ## Formate und Fehler
 - mp4, mov, m4v. Andere Formate (webm, mkv) werden nicht gelistet.
-- Fehlt das gewählte Video, bleibt das normale macOS-Hintergrundbild; der Schoner bleibt schwarz.
+- Ist die Quelle gerade nicht lesbar, läuft die letzte Kopie weiter. Ist der Platz aus oder gab es
+  nie eine Kopie, bleibt das normale macOS-Hintergrundbild; der Schoner bleibt schwarz.
 
 ## Nicht dabei
 Keine grafische Oberfläche, keine Video-Galerie zum Herunterladen, kein Ton,
@@ -40,6 +45,6 @@ keine Auswahl je Bildschirm, kein Umwandeln von Formaten.
 ## Geprüft und offen
 - Geprüft (2026-12-25, macOS 27.2.1): Ein selbst signierter Schoner lädt und spielt Videos
   aus sich selbst und aus `~/Movies`.
-- Offen, zuerst zu prüfen: Darf der Schoner `~/.config/wallctl/config.json` lesen und Videos aus
-  Schreibtisch, Dokumente, Downloads oder externen Laufwerken? Wenn nicht, legt der Player
-  das aktuelle Video in einen Ort, den der Schoner lesen darf.
+- Offen: Darf der Schoner aus `~/.config/wallctl/current` lesen (versteckter Ordner)? Erwartet ja.
+- macOS fragt beim ersten Zugriff auf Cloud-Ordner einmal nach Erlaubnis. Ohne Signatur-Identität
+  auf diesem Mac kann die Frage nach einem Neubau wiederkommen.
