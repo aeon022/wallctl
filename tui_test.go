@@ -68,3 +68,26 @@ func TestFolders(t *testing.T) {
 		t.Fatalf("%+v %v", c, m.videos)
 	}
 }
+
+func TestOpenedFolderCanBeTaken(t *testing.T) {
+	t.Setenv("WALLCTL_DIR", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	write(t, filepath.Join(home, "Wallpapers", "a.mp4"), "a")
+	write(t, filepath.Join(home, "Wallpapers", "b.MOV"), "b")
+
+	// home: "..", Wallpapers
+	m := press(t, newModel(), "a", "j", "enter")
+	if v := m.View(); !strings.Contains(v, "diesen Ordner nehmen (2 Videos)") || !strings.Contains(v, "a.mp4") {
+		t.Fatal(v)
+	}
+	m = press(t, m, "j", "space") // on "..": must not add the parent
+	if c, _ := load(); len(c.Folders) != 0 {
+		t.Fatalf("added: %v", c.Folders)
+	}
+	press(t, m, "k", "enter")
+	c, _ := load()
+	if len(c.Folders) != 1 || filepath.Base(c.Folders[0]) != "Wallpapers" {
+		t.Fatalf("%v", c.Folders)
+	}
+}

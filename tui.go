@@ -25,7 +25,11 @@ var (
 	idle   = lipgloss.NewStyle().Padding(0, 1)
 )
 
-type entry struct{ label, path string }
+// entry is a line in the folder browser; take means "add this folder".
+type entry struct {
+	label, path string
+	take        bool
+}
 
 type model struct {
 	cfg     Config
@@ -138,24 +142,35 @@ func (m model) browseKey(k string) (tea.Model, tea.Cmd) {
 	if len(m.entries) == 0 {
 		return m, nil
 	}
-	path := m.entries[m.cursor].path
+	e := m.entries[m.cursor]
 	switch k {
 	case "enter", "right", "l":
-		return m.open(path), nil
+		if e.take {
+			return m.add(e.path)
+		}
+		if e.path != "" {
+			return m.open(e.path), nil
+		}
 	case "left", "h", "backspace":
 		return m.open(filepath.Dir(m.cwd)), nil
 	case " ":
-		if !slices.Contains(m.cfg.Folders, path) {
-			m.cfg.Folders = append(m.cfg.Folders, path)
+		if e.path != "" && e.label != ".." {
+			return m.add(e.path)
 		}
-		m.videos = scan(m.cfg.Folders)
-		m.view, m.cursor = viewVideos, 0
-		return m.store()
 	}
 	return m, nil
 }
 
-// open lists the folders in path; at home the cloud folders come first.
+func (m model) add(path string) (tea.Model, tea.Cmd) {
+	if !slices.Contains(m.cfg.Folders, path) {
+		m.cfg.Folders = append(m.cfg.Folders, path)
+	}
+	m.videos = scan(m.cfg.Folders)
+	m.view, m.cursor = viewVideos, 0
+	return m.store()
+}
+
+// open lists path: at home the cloud folders come first, elsewhere "take this folder".
 func (m model) open(path string) model {
 	list, err := os.ReadDir(path)
 	if err != nil {
@@ -163,26 +178,41 @@ func (m model) open(path string) model {
 		return m
 	}
 	m.cwd, m.cursor, m.status, m.entries = path, 0, "", nil
-	if home, _ := os.UserHomeDir(); path == home {
+	var files []entry
+	for _, d := range list {
+		if !d.IsDir() && !strings.HasPrefix(d.Name(), ".") && slices.Contains(exts, strings.ToLower(filepath.Ext(d.Name()))) {
+			files = append(files, entry{label: dim.Render(d.Name())})
+		}
+	}
+	home, _ := os.UserHomeDir()
+	if path != home {
+		label := fmt.Sprintf("✓ diesen Ordner nehmen (%d Videos)", len(files))
+		if len(files) == 0 {
+			label = "✓ diesen Ordner nehmen (Videos nur in Unterordnern)"
+		}
+		m.entries = append(m.entries, entry{label: label, path: path, take: true})
+	}
+	if path == home {
 		icloud := filepath.Join(home, "Library", "Mobile Documents", "com~apple~CloudDocs")
 		if _, err := os.Stat(icloud); err == nil {
-			m.entries = append(m.entries, entry{"☁ iCloud Drive", icloud})
+			m.entries = append(m.entries, entry{label: "☁ iCloud Drive", path: icloud})
 		}
 		cloud := filepath.Join(home, "Library", "CloudStorage")
 		providers, _ := os.ReadDir(cloud)
 		for _, p := range providers {
 			if p.IsDir() && !strings.HasPrefix(p.Name(), ".") {
-				m.entries = append(m.entries, entry{"☁ " + p.Name(), filepath.Join(cloud, p.Name())})
+				m.entries = append(m.entries, entry{label: "☁ " + p.Name(), path: filepath.Join(cloud, p.Name())})
 			}
 		}
 	}
-	m.entries = append(m.entries, entry{"..", filepath.Dir(path)})
+	m.entries = append(m.entries, entry{label: "..", path: filepath.Dir(path)})
 	for _, d := range list {
 		p := filepath.Join(path, d.Name())
 		if info, err := os.Stat(p); err == nil && info.IsDir() && !strings.HasPrefix(d.Name(), ".") {
-			m.entries = append(m.entries, entry{d.Name() + "/", p})
+			m.entries = append(m.entries, entry{label: d.Name() + "/", path: p})
 		}
 	}
+	m.entries = append(m.entries, files...)
 	return m
 }
 
@@ -228,7 +258,7 @@ func (m model) View() string {
 		for _, e := range m.entries {
 			lines = append(lines, e.label)
 		}
-		help = "enter öffnen · leertaste diesen Ordner nehmen · ← hoch · esc zurück"
+		help = "enter öffnen/nehmen · leertaste markierten Ordner nehmen · ← hoch · esc zurück"
 	case viewRemove:
 		b.WriteString(bold.Render("Ordner aus der Liste nehmen (Dateien bleiben)") + "\n")
 		lines = m.cfg.Folders
