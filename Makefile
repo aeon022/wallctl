@@ -9,6 +9,8 @@ build:
 	swiftc -O -parse-as-library -o build/wallctl-player mac/Shared.swift mac/Still.swift mac/Player.swift
 	swiftc -O -emit-library -Xlinker -bundle -module-name Wallctl -o build/Wallctl.saver/Contents/MacOS/Wallctl mac/Shared.swift mac/Saver.swift -framework ScreenSaver
 	cp mac/Info.plist build/Wallctl.saver/Contents/
+	mkdir -p build/Wallctl.saver/Contents/Resources
+	cp mac/thumbnail.png mac/thumbnail@2x.png build/Wallctl.saver/Contents/Resources/
 	codesign --force --sign - build/Wallctl.saver
 
 test:
