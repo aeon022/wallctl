@@ -19,6 +19,8 @@ alle Videos darin stehen zur Wahl, als Hintergrundbild und/oder Bildschirmschone
 3. Player (Swift, LaunchAgent): spielt `current/wallpaper.*` hinter den Desktop-Icons auf allen
    Bildschirmen, stumm, in Schleife; pausiert, wenn verdeckt oder Bildschirm schläft; ruft
    jede Minute `wallctl sync` auf (Tageswechsel).
+   Er setzt außerdem ein Standbild des Videos als macOS-Hintergrundbild (auch nach einem
+   Wechsel des Schreibtischs) und bringt beim Ausschalten das vorherige Bild zurück.
 4. `Wallctl.saver` (Swift): spielt `current/saver.*`.
 - Ordner dürfen lokal, in iCloud Drive oder Dropbox liegen; der Verzeichnis-Browser bietet
   iCloud und Cloud-Ordner oben an. Durch die Kopie läuft alles auch offline.
@@ -30,7 +32,7 @@ alle Videos darin stehen zur Wahl, als Hintergrundbild und/oder Bildschirmschone
 ## Formate und Fehler
 - mp4, mov, m4v. Andere Formate (webm, mkv) werden nicht gelistet.
 - Ist die Quelle gerade nicht lesbar, läuft die letzte Kopie weiter. Ist der Platz aus oder gab es
-  nie eine Kopie, bleibt das normale macOS-Hintergrundbild; der Schoner bleibt schwarz.
+  nie eine Kopie, kommt das frühere macOS-Hintergrundbild; der Schoner bleibt schwarz.
 
 ## Nicht dabei
 Keine grafische Oberfläche, keine Video-Galerie zum Herunterladen, kein Ton,

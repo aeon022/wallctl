@@ -8,6 +8,7 @@ final class Wallpaper: NSObject, NSApplicationDelegate {
     private var key = ""
     private var asleep = false
     private var syncing: Process?
+    private let still = Still()
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let center = NotificationCenter.default
@@ -26,6 +27,9 @@ final class Wallpaper: NSObject, NSApplicationDelegate {
         workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in
             self.asleep = false
             self.playOrPause()
+        }
+        workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in
+            self.still.apply()
         }
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in self.reload() }
         // new day, or a source that was offline: let wallctl decide again
@@ -49,7 +53,11 @@ final class Wallpaper: NSObject, NSApplicationDelegate {
         player?.pause()
         player = nil
         looper = nil
-        guard let video else { return }
+        guard let video else {
+            still.restore()
+            return
+        }
+        still.show(video.url, key: video.key)
         let (player, looper) = loopingPlayer(video.url)
         self.player = player
         self.looper = looper

@@ -19,3 +19,5 @@ Den Schoner einmal wählen: Systemeinstellungen → Hintergrundbild → Bildschi
 Formate: mp4, mov, m4v. Das gewählte Video liegt als Kopie in `~/.config/wallctl/current`,
 läuft also auch, wenn iCloud oder Dropbox offline sind. Beim ersten Zugriff auf Cloud-Ordner
 fragt macOS nach Erlaubnis.
+
+Der Player setzt außerdem ein Standbild des Videos als macOS-Hintergrund; `o` bringt das vorherige Bild zurück.
