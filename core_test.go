@@ -138,3 +138,21 @@ func TestCopiesArePrivate(t *testing.T) {
 		t.Fatal(info.Mode().Perm(), err)
 	}
 }
+
+func TestSyncCopiesOnlyRegularFiles(t *testing.T) {
+	t.Setenv("WALLCTL_DIR", t.TempDir())
+	trap := filepath.Join(t.TempDir(), "trap.mp4")
+	// /dev/null stands in for /dev/zero, which would fill the disk
+	if err := os.Symlink("/dev/null", trap); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(Config{Wallpaper: trap}); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncNow("2026-01-01"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir(), "current", "wallpaper.mp4")); err == nil {
+		t.Fatal("copied a device")
+	}
+}

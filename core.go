@@ -144,8 +144,9 @@ func syncNow(day string) error {
 
 func copyTo(cur, name, src string) error {
 	info, err := os.Stat(src)
-	if err != nil {
-		return nil // source not there: keep the last copy
+	// source not there: keep the last copy. A link to a device or pipe would never end.
+	if err != nil || !info.Mode().IsRegular() {
+		return nil
 	}
 	ext := strings.ToLower(filepath.Ext(src))
 	dst := filepath.Join(cur, name+ext)
